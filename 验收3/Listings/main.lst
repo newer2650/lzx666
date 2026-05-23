@@ -1,4 +1,4 @@
-C51 COMPILER V9.54   MAIN                                                                  05/23/2026 16:00:01 PAGE 1   
+C51 COMPILER V9.54   MAIN                                                                  05/24/2026 00:16:27 PAGE 1   
 
 
 C51 COMPILER V9.54, COMPILATION OF MODULE MAIN
@@ -13,42 +13,126 @@ line level    source
    3          #include "Delay.h"
    4          #include "UART.h"
    5          #include "XPT2046.h"
-   6          
-   7          
-   8          char putchar(char c)
-   9          {
-  10   1              SBUF=c;
-  11   1              while(!TI);
-  12   1              TI=0;
-  13   1              return c;
-  14   1      }
-  15          
-  16          void main()
-  17          {
-  18   1              unsigned int adj,ntc,rg;
-  19   1              UART_init();
-*** WARNING C206 IN LINE 19 OF main.c: 'UART_init': missing function-prototype
-  20   1              while(1)
-  21   1              {
-  22   2                      adj=XPT2046_readAD(XPT2046_XP_8);
-  23   2                      ntc=XPT2046_readAD(XPT2046_YP_8);
-  24   2                      rg=XPT2046_readAD(XPT2046_VBAT_8);
-  25   2                      printf("%u,%u,%u\n",adj,ntc,rg);
-  26   2                      Delay(10);
-  27   2              }
-  28   1      }
-  29          
+   6          #include "string.h"
+   7          #include "Timer0.h"
+   8          
+   9          #define MAX_num 40
+  10          #define num     3
+  11          
+  12          sbit OUTPUT=P1^0;
+  13          
+  14          unsigned char rx_u;                             //SBUF存放
+  15          unsigned char rx_buf[MAX_num];  //数组读取
+  16          unsigned char rx_dex;                   //队列尾
+  17          unsigned char rx_flag;                  //队列是否读取完标志
+  18          xdata unsigned char name[num][10];      //名字的存放
+  19          xdata unsigned int name_z[num];         //存放数值
+  20          unsigned char i;                                //循环
+  21          unsigned char cd;                               //队列长度
+  22          unsigned char cd_flag;                  //name和数值分开标志
+  23          unsigned int k;                         //数值存放
+  24          
+  25          char putchar(char c)
+  26          {
+  27   1              SBUF=c;
+  28   1              while(!TI);
+  29   1              TI=0;
+  30   1              return c;
+  31   1      }
+  32          
+  33          void main()
+  34          {
+  35   1              unsigned int adj,ntc,rg,fangbo;
+  36   1              strcpy(name[0],"value");
+  37   1              name_z[0]=100;
+  38   1              strcpy(name[1],"zhouqi");
+  39   1              name_z[1]=100;
+  40   1              strcpy(name[2],"zhanbi");
+  41   1              name_z[2]=40;
+  42   1              cd_flag=0;rx_flag=0;k=0;
+  43   1              UART_Init();
+  44   1              Timer0Init();
+  45   1              while(1)
+  46   1              {
+  47   2                      adj=XPT2046_readAD(XPT2046_XP_8);
+  48   2                      ntc=XPT2046_readAD(XPT2046_YP_8);
+  49   2                      rg=XPT2046_readAD(XPT2046_VBAT_8);
+  50   2                      fangbo=XPT2046_readAD(XPT2046_AUX_8);
+  51   2                      if(rx_flag)
+  52   2                      {
+  53   3                              rx_flag=0;
+  54   3                              cd=strlen(rx_buf);
+C51 COMPILER V9.54   MAIN                                                                  05/24/2026 00:16:27 PAGE 2   
+
+  55   3                              for(i=0;i<cd;i++)
+  56   3                              {
+  57   4                                      if(rx_buf[i]=='=')
+  58   4                                      {rx_buf[i]='\0';cd_flag=1;}
+  59   4                                      else if(cd_flag)
+  60   4                                      {
+  61   5                                              k=rx_buf[i]-'0'+k*10;
+  62   5                                      }
+  63   4                              }
+  64   3                              cd_flag=0;
+  65   3                              for(i=0;i<num;i++)
+  66   3                              {
+  67   4                                      if(strcmp(rx_buf,name[i])==0)
+  68   4                                      {
+  69   5                                              name_z[i]=k;
+  70   5                                              k=0;
+  71   5                                      }
+  72   4                              }
+  73   3                      }
+  74   2                      printf("%u,%u,%u,%u,%u,%u,%u\n",adj,ntc,rg,fangbo,name_z[0],name_z[1],name_z[2]);
+  75   2                      Delay(10);
+  76   2              }
+  77   1      }
+  78          
+  79          void UART_Routine() interrupt 4
+  80          {
+  81   1              if(RI==1)
+  82   1              {
+  83   2                      rx_u=SBUF;
+  84   2                      RI=0;
+  85   2                      if(rx_u=='\n')
+  86   2                      {
+  87   3                              rx_buf[rx_dex]='\0';
+  88   3                              rx_dex=0;
+  89   3                              rx_flag=1;
+  90   3                      }
+  91   2                      else
+  92   2                      {
+  93   3                              rx_buf[rx_dex++]=rx_u;
+  94   3                      }
+  95   2              }
+  96   1      }
+  97          
+  98          void Timer0_Isr() interrupt 1
+  99          {
+ 100   1              static unsigned int a=0;
+ 101   1              a++;
+ 102   1              TL0 = 0xCD;
+ 103   1              TH0 = 0xD4;
+ 104   1              if(name_z[1]>a)
+ 105   1              {
+ 106   2                      if(name_z[1]*name_z[2]/100.0>a){OUTPUT=1;}
+ 107   2                      else{OUTPUT=0;}
+ 108   2              }
+ 109   1              else{a=0;}
+ 110   1      }
 
 
 MODULE INFORMATION:   STATIC OVERLAYABLE
-   CODE SIZE        =     74    ----
-   CONSTANT SIZE    =     10    ----
-   XDATA SIZE       =   ----    ----
+   CODE SIZE        =    569    ----
+   CONSTANT SIZE    =     42    ----
+   XDATA SIZE       =     36    ----
+C51 COMPILER V9.54   MAIN                                                                  05/24/2026 00:16:27 PAGE 3   
+
    PDATA SIZE       =   ----    ----
-   DATA SIZE        =   ----       6
+   DATA SIZE        =     50       8
    IDATA SIZE       =   ----    ----
    BIT SIZE         =   ----    ----
 END OF MODULE INFORMATION.
 
 
-C51 COMPILATION COMPLETE.  1 WARNING(S),  0 ERROR(S)
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)
