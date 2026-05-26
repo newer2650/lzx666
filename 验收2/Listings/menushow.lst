@@ -1,0 +1,38 @@
+C51 COMPILER V9.54   MENUSHOW                                                              05/06/2026 23:19:29 PAGE 1   
+
+
+C51 COMPILER V9.54, COMPILATION OF MODULE MENUSHOW
+OBJECT MODULE PLACED IN .\Objects\menushow.obj
+COMPILER INVOKED BY: D:\keil5\C51\BIN\C51.EXE menushow.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\me
+                    -nushow.lst) OBJECT(.\Objects\menushow.obj)
+
+line level    source
+
+   1          #include "STC89C5xRC.h"
+   2          #include "oled.h"
+   3          #include "menushow.h"
+   4          void menushow(char**st1,unsigned char count,unsigned char*current)//查看箭头对应的地方来显示菜单
+   5          {
+   6   1              unsigned char page;
+   7   1              unsigned char menushow_i;
+   8   1              page=*current/8;
+   9   1              for(menushow_i=0;menushow_i<8;menushow_i++)
+  10   1              {
+  11   2                      if(page*8+menushow_i>=count){break;}
+  12   2                      OLED_ShowString(16,menushow_i,st1[page*8+menushow_i]);
+  13   2              }
+  14   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =     88    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----       9
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

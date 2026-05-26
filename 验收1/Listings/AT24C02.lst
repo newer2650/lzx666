@@ -1,0 +1,101 @@
+C51 COMPILER V9.54   AT24C02                                                               04/11/2026 22:43:19 PAGE 1   
+
+
+C51 COMPILER V9.54, COMPILATION OF MODULE AT24C02
+OBJECT MODULE PLACED IN .\Objects\AT24C02.obj
+COMPILER INVOKED BY: D:\keil5\C51\BIN\C51.EXE AT24C02.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\AT2
+                    -4C02.lst) OBJECT(.\Objects\AT24C02.obj)
+
+line level    source
+
+   1          #include "STC89C5xRC.h"
+   2          #include "I2C.h"
+   3          #include "delay.h"
+   4          
+   5          #define AT24C02_ADDRESS 0xA0
+   6          void AT24C02_WriteByte(unsigned char WordAddress,unsigned char Data)
+   7          {       
+   8   1              I2C_Start();
+   9   1              I2C_SendByte(AT24C02_ADDRESS);
+  10   1              I2C_ReceiveAck();
+  11   1              I2C_SendByte(WordAddress);
+  12   1              I2C_ReceiveAck();
+  13   1              I2C_SendByte(Data);
+  14   1              I2C_ReceiveAck();
+  15   1              I2C_Stop();
+  16   1      }
+  17          
+  18          unsigned char AT24C02_ReadByte(unsigned char WordAddress)
+  19          {
+  20   1              unsigned char Data;
+  21   1              I2C_Start();
+  22   1              I2C_SendByte(AT24C02_ADDRESS);
+  23   1              I2C_ReceiveAck();
+  24   1              I2C_SendByte(WordAddress);
+  25   1              I2C_ReceiveAck();
+  26   1              I2C_Start();
+  27   1              I2C_SendByte(AT24C02_ADDRESS|0x01);
+  28   1              I2C_ReceiveAck();
+  29   1              Data=I2C_ReceiveByte();
+  30   1              I2C_SendAck(1);
+  31   1              I2C_Stop();
+  32   1              return Data;
+  33   1      }
+  34          
+  35          void AT24C02_WriteInt(unsigned char WordAddress,int num)
+  36          {
+  37   1              unsigned char *p=(unsigned char*)&num;
+  38   1              AT24C02_WriteByte(WordAddress,p[0]);
+  39   1              delay(5);
+  40   1              AT24C02_WriteByte(WordAddress+1,p[1]);
+  41   1              delay(5);
+  42   1      }
+  43          
+  44          int AT24C02_ReadInt(unsigned char WordAddress)
+  45          {
+  46   1              int num;
+  47   1              unsigned char *p=(unsigned char*)&num;
+  48   1              p[0]=AT24C02_ReadByte(WordAddress);
+  49   1              p[1]=AT24C02_ReadByte(WordAddress+1);
+  50   1              return num;
+  51   1      }
+  52          
+  53          void AT24C02_WriteFloat(unsigned char WordAddress,float num)
+  54          {
+C51 COMPILER V9.54   AT24C02                                                               04/11/2026 22:43:19 PAGE 2   
+
+  55   1              unsigned char *p=(unsigned char*)&num;
+  56   1              AT24C02_WriteByte(WordAddress,p[0]);
+  57   1              delay(5);
+  58   1              AT24C02_WriteByte(WordAddress+1,p[1]);
+  59   1              delay(5);
+  60   1              AT24C02_WriteByte(WordAddress+2,p[2]);
+  61   1              delay(5);
+  62   1              AT24C02_WriteByte(WordAddress+3,p[3]);
+  63   1              delay(5);
+  64   1      }
+  65          
+  66          float AT24C02_ReadFloat(unsigned char WordAddress)
+  67          {
+  68   1              float num;
+  69   1              unsigned char *p=(unsigned char*)&num;
+  70   1              p[0]=AT24C02_ReadByte(WordAddress);
+  71   1              p[1]=AT24C02_ReadByte(WordAddress+1);
+  72   1              p[2]=AT24C02_ReadByte(WordAddress+2);
+  73   1              p[3]=AT24C02_ReadByte(WordAddress+3);
+  74   1              return num;
+  75   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    377    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----      32
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

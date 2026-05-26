@@ -1,0 +1,456 @@
+C51 COMPILER V9.54   GONGNENG_SHOW                                                         05/09/2026 19:12:10 PAGE 1   
+
+
+C51 COMPILER V9.54, COMPILATION OF MODULE GONGNENG_SHOW
+OBJECT MODULE PLACED IN .\Objects\gongneng_show.obj
+COMPILER INVOKED BY: D:\keil5\C51\BIN\C51.EXE gongneng_show.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listin
+                    -gs\gongneng_show.lst) OBJECT(.\Objects\gongneng_show.obj)
+
+line level    source
+
+   1          #include "STC89C5xRC.h"
+   2          #include "gongneng_show.h"
+   3          #include "time.h"
+   4          #include "anjian_control.h"
+   5          #include <stdio.h>
+   6          #include <string.h>
+   7          #include "oled.h"
+   8          #include <intrins.h>
+   9          
+  10          xdata keystate P1key_state[P1_num];
+  11          xdata unsigned char P1key_tick[P1_num]; 
+  12          xdata unsigned char P1key_flag[P1_num];
+  13          unsigned char P1_now;
+  14          unsigned char key;
+  15          
+  16          void P1_init(void)//初始化P1按键的各项
+  17          {
+  18   1          xdata unsigned char i;
+  19   1          for(i=0;i<P1_num;i++)
+  20   1          {
+  21   2              P1key_state[i]=KEY_IDLE;
+  22   2              P1key_tick[i]=0;
+  23   2              P1key_flag[i]=0;
+  24   2          }
+  25   1      }
+  26          
+  27          unsigned char P1key_num(void)
+  28          {
+  29   1          static unsigned char step = 0;
+  30   1          static unsigned long time = 0;
+  31   1          static unsigned char row = 0;
+  32   1              
+  33   1          switch(step)
+  34   1          {
+  35   2              case 0:
+  36   2                  P1=0x0f;
+  37   2                  time=sys_ms;
+  38   2                  step=1;
+  39   2                  break;
+  40   2              case 1:
+  41   2                  if(sys_ms - time>=20)
+  42   2                  {
+  43   3                                      P1_now=P1;
+  44   3                      switch(P1_now)
+  45   3                      {
+  46   4                          case 0x07:row = 1; break;
+  47   4                          case 0x0b:row = 2; break;
+  48   4                          case 0x0d:row = 3; break;
+  49   4                          case 0x0e:row = 4; break;
+  50   4                          default: row = 0; break;
+  51   4                      }
+  52   3                      if(row)
+  53   3                      {
+  54   4                          P1=0xf0;
+C51 COMPILER V9.54   GONGNENG_SHOW                                                         05/09/2026 19:12:10 PAGE 2   
+
+  55   4                          time=sys_ms;
+  56   4                          step=2;
+  57   4                      }
+  58   3                      else
+  59   3                      {
+  60   4                          step = 0;
+  61   4                      }
+  62   3                  }
+  63   2                  break;
+  64   2              case 2:
+  65   2                              P1_now=P1;
+  66   2                              switch(P1_now)
+  67   2                              {
+  68   3                                      case 0x70: key = row; break;
+  69   3                                      case 0xb0: key = row + 4; break;
+  70   3                                      case 0xd0: key = row + 8; break;
+  71   3                                      case 0xe0: key = row + 12; break;
+  72   3                                      default: key = 0; break;
+  73   3                              }
+  74   2                              step = 0;
+  75   2                              return key;
+  76   2                  break;
+  77   2          }
+  78   1          return 0;
+  79   1      }
+  80          
+  81          unsigned char calculator_show(void)
+  82          {
+  83   1          xdata unsigned char key_num;
+  84   1          xdata unsigned char i;
+  85   1          code char zifu[] = {'1','2','3','4','5','6','7','8','9','0','.',
+  86   1          '(',')','+','-','*','/','<','>','d','c'};
+  87   1      //我用前5个按键的短按和长按来代表十个数字，后面的就按顺序了
+  88   1          key_num = P1key_num();      //检测按键
+  89   1              for(i=0;i<P1_num;i++)
+  90   1              {
+  91   2                      if(key_num!=0&&key_num-1==i)            //上面的函数只有出现了不为0的情况才会继续检测
+  92   2                      {
+  93   3                              switch(P1key_state[key_num-1])  //判断状态
+  94   3                              {
+  95   4                                      case KEY_IDLE:
+  96   4                                              P1key_tick[key_num-1] = sys_ms;
+  97   4                                              P1key_state[key_num-1] = KEY_PRESS_DEB;
+  98   4                                              break;
+  99   4                                      case KEY_PRESS_DEB:
+ 100   4                                              if(sys_ms - P1key_tick[key_num-1]>=20)
+ 101   4                                              {
+ 102   5                                                      P1key_state[key_num-1]=KEY_PRESSED;
+ 103   5                                                      P1key_tick[key_num-1] = sys_ms;
+ 104   5                                              }
+ 105   4                                              break;
+ 106   4                                      case KEY_PRESSED:
+ 107   4                                              if(P1key_num()==0)
+ 108   4                                              {
+ 109   5                                                      if(sys_ms-P1key_tick[i] >= 1000)
+ 110   5                                                              P1key_flag[i] = 2;
+ 111   5                                                      else if(sys_ms - P1key_tick[i] >= 20)
+ 112   5                                                              P1key_flag[i] = 1;
+ 113   5                                                      P1key_state[i] = KEY_RELEASE_DEB;
+ 114   5                                                      P1key_tick[i] = sys_ms;
+ 115   5                                              }
+ 116   4                                              break;
+C51 COMPILER V9.54   GONGNENG_SHOW                                                         05/09/2026 19:12:10 PAGE 3   
+
+ 117   4                                      case KEY_RELEASE_DEB:
+ 118   4                                              if(sys_ms - P1key_tick[key_num-1] >= 20)
+ 119   4                                              {
+ 120   5                                                      P1key_state[key_num-1] = KEY_IDLE;
+ 121   5                                              }
+ 122   4                                              break;
+ 123   4                              }
+ 124   3                      }
+ 125   2          }
+ 126   1          for(i = 0; i < P1_num; i++) //再循环flag来找按下了什么健
+ 127   1          {
+ 128   2              if(P1key_flag[i] != 0)
+ 129   2              {
+ 130   3                  if(i <= 4)                                          //是否为前5个按键
+ 131   3                  {
+ 132   4                      if(P1key_flag[i] == 1)          //判断短按
+ 133   4                      {
+ 134   5                          P1key_flag[i] = 0;
+ 135   5                          return zifu[i];
+ 136   5                      }
+ 137   4                      else if(P1key_flag[i] == 2)     //判断长按
+ 138   4                      {
+ 139   5                          P1key_flag[i] = 0;
+ 140   5                          return zifu[i+5];
+ 141   5                      }
+ 142   4                  }
+ 143   3                  else                                                        //其余都是+5来进行
+ 144   3                  {
+ 145   4                      P1key_flag[i] = 0;
+ 146   4                      return zifu[i+5];
+ 147   4                  }
+ 148   3              }
+ 149   2          }
+ 150   1          return 0;
+ 151   1      }
+ 152          
+ 153          unsigned char get_priority_fixed(char op) {             //符号的优先级，越低级别越低
+ 154   1          if(op == '+' || op == '-') return 1;                //加减的级别为1
+ 155   1          if(op == '*' || op == '/') return 2;
+ 156   1          return 0;
+ 157   1      }
+ 158          
+ 159          fixed_t apply_op_fixed(fixed_t a, fixed_t b, char op) { //计算一次的运算
+ 160   1          if(op == '+') return a + b;
+ 161   1          if(op == '-') return a - b;
+ 162   1          if(op == '*') return (a * b) / FIXED_SCALE;
+ 163   1          if(op == '/') {
+ 164   2              if(b == 0) return 0;
+ 165   2              return (a * FIXED_SCALE) / b;
+ 166   2          }
+ 167   1          return 0;
+ 168   1      }
+ 169          
+ 170          
+ 171          fixed_t parse_fixed(const char* str, unsigned char* error) {
+ 172   1          xdata fixed_t result = 0;                                   //存放整数部分
+ 173   1          xdata fixed_t decimal = 0;                                  //存放小数部分
+ 174   1          xdata unsigned char i = 0;                                  //数组的下标
+ 175   1          xdata unsigned char is_negative = 0;                //负数的标志位
+ 176   1          xdata unsigned char is_decimal = 0;                 //是否检测到小数点
+ 177   1          xdata unsigned char decimal_digits = 0;             //存放小数有几位
+ 178   1          xdata unsigned char decimal_divisor = 1;    //要除以多少
+C51 COMPILER V9.54   GONGNENG_SHOW                                                         05/09/2026 19:12:10 PAGE 4   
+
+ 179   1          
+ 180   1          if(str[0] == '-') {
+ 181   2              is_negative = 1;
+ 182   2              i = 1;
+ 183   2          }
+ 184   1          
+ 185   1          while(str[i]!='\0') {
+ 186   2              if(str[i] >= '0' && str[i] <= '9') {
+ 187   3                  if(!is_decimal) {
+ 188   4                      result = result * 10 + (str[i] - '0');
+ 189   4                  } else {
+ 190   4                      decimal = decimal * 10 + (str[i] - '0');
+ 191   4                      decimal_digits++;
+ 192   4                      decimal_divisor *= 10;
+ 193   4                  }
+ 194   3              } 
+ 195   2                      else if(str[i] == '.') {
+ 196   3                  is_decimal = 1;
+ 197   3              } 
+ 198   2                      else {
+ 199   3                  *error = 1;
+ 200   3                  return 0;
+ 201   3              }
+ 202   2              i++;
+ 203   2          }
+ 204   1          
+ 205   1          result=result*FIXED_SCALE;  //精度，防止小数太多爆仓
+ 206   1          if(decimal_digits > 0) {
+ 207   2              while(decimal_digits < 3) {
+ 208   3                  decimal *= 10;
+ 209   3                  decimal_digits++;
+ 210   3              }
+ 211   2              if(decimal_digits > 3) {
+ 212   3                  decimal /= (decimal_divisor / 1000);
+ 213   3              }
+ 214   2              result += decimal;
+ 215   2          }
+ 216   1          return is_negative ? -result : result;
+ 217   1      }
+ 218          
+ 219          
+ 220          void fixed_to_str(fixed_t num, char* output) {  //修正输出结果的函数
+ 221   1          xdata unsigned char is_negative;                    //负数标志位
+ 222   1          xdata unsigned long abs_num;                                //加绝对值
+ 223   1          xdata unsigned long integer_part;                   //整数部分
+ 224   1          xdata unsigned long fraction_part;                  //小数部分                                      
+ 225   1          xdata unsigned char j;
+ 226   1          xdata unsigned char idx;                                    //output的下标
+ 227   1          xdata unsigned char temp[12];                               //暂时存放数字
+ 228   1          xdata unsigned char d0, d1, d2;
+ 229   1          
+ 230   1          is_negative = 0;
+ 231   1          idx = 0;
+ 232   1          
+ 233   1          if(num < 0) {
+ 234   2              is_negative = 1;
+ 235   2              num = -num;
+ 236   2          }
+ 237   1          
+ 238   1          abs_num = (unsigned long)num;
+ 239   1          integer_part = abs_num / FIXED_SCALE;
+ 240   1          fraction_part = abs_num % FIXED_SCALE;
+C51 COMPILER V9.54   GONGNENG_SHOW                                                         05/09/2026 19:12:10 PAGE 5   
+
+ 241   1          
+ 242   1          if(is_negative) {           //是否为负数
+ 243   2              output[idx++]='-';      
+ 244   2          }
+ 245   1          
+ 246   1          if(integer_part == 0) {     //整数位是否为0
+ 247   2              output[idx++]='0';
+ 248   2          } 
+ 249   1              else {
+ 250   2              j = 0;                          //先存放各位的数
+ 251   2              while(integer_part > 0) {
+ 252   3                  temp[j++] = '0' + (integer_part % 10);
+ 253   3                  integer_part/=10;
+ 254   3              }
+ 255   2              while(j>0){                     //倒叙输出
+ 256   3                  output[idx++]=temp[--j];
+ 257   3              }
+ 258   2          }
+ 259   1          
+ 260   1          if(fraction_part != 0) {    //输出小数部分
+ 261   2              output[idx++] = '.';
+ 262   2              
+ 263   2              d0 = fraction_part / 100;       //精度为1000就不用循环了
+ 264   2              d1 = (fraction_part % 100) / 10;
+ 265   2              d2 = fraction_part % 10;
+ 266   2              
+ 267   2              output[idx++] = '0' + d0;       
+ 268   2              
+ 269   2              if(d1 != 0 || d2 != 0) {
+ 270   3                  output[idx++] = '0' + d1;
+ 271   3                  if(d2 != 0) {
+ 272   4                      output[idx++] = '0' + d2;
+ 273   4                  }
+ 274   3              }
+ 275   2          }
+ 276   1          output[idx] = '\0';
+ 277   1      }
+ 278          
+ 279          fixed_t calculate_fixed(const char* expr, unsigned char* error) {
+ 280   1          xdata fixed_t num_stack[15];        //存放数的栈
+ 281   1          xdata char op_stack[15];            //存放符号的栈
+ 282   1          xdata unsigned char num_top;        //数字栈顶
+ 283   1          xdata unsigned char op_top;         //符号栈顶
+ 284   1          xdata unsigned char i;
+ 285   1          xdata char c;                                       //存放现在遇到的字符
+ 286   1          xdata char top_op;                          //存放符号的优先级
+ 287   1          xdata unsigned char top_pri;        
+ 288   1          xdata unsigned char cur_pri;
+ 289   1          xdata fixed_t val;
+ 290   1          xdata fixed_t a,b;
+ 291   1          xdata char op;
+ 292   1          xdata char num_str[12];
+ 293   1          xdata unsigned char j;
+ 294   1          
+ 295   1          num_top = 0;
+ 296   1          op_top = 0;
+ 297   1          i = 0;
+ 298   1          *error = 0;
+ 299   1          
+ 300   1          while(expr[i]!='\0'&&expr[i]!='\n'&&num_top<15&&op_top<15) {
+ 301   2              c = expr[i];
+ 302   2              
+C51 COMPILER V9.54   GONGNENG_SHOW                                                         05/09/2026 19:12:10 PAGE 6   
+
+ 303   2              if(c == ' ') {
+ 304   3                  i++;
+ 305   3                  continue;
+ 306   3              }
+ 307   2              
+ 308   2              if((c >= '0' && c <= '9') || c == '.') {                //检测到数字
+ 309   3                  j = 0;
+ 310   3                  while(((c >= '0' && c <= '9') || c == '.') && expr[i] != '\0' && j < 11) {
+ 311   4                      num_str[j++] = c;
+ 312   4                      i++;
+ 313   4                      c = expr[i];
+ 314   4                  }
+ 315   3                  num_str[j]='\0';
+ 316   3                  
+ 317   3                  num_stack[num_top++]=parse_fixed(num_str,error);    //存放数入栈
+ 318   3                  if(*error) return 0;
+ 319   3                  continue;
+ 320   3              }
+ 321   2              
+ 322   2      
+ 323   2              if(c == '(') {          //检测到左括号
+ 324   3                  op_stack[op_top++] = c;
+ 325   3                  i++;
+ 326   3                  continue;
+ 327   3              }
+ 328   2              
+ 329   2              if(c == ')') {          //检测到右括号
+ 330   3                  while(op_top > 0 && op_stack[op_top-1] != '(') {    //一直取出站内符号直到遇到左括号
+ 331   4                      if(num_top < 2) { *error = 1; return 0; }               //如果数字栈内根本没有两个数字
+ 332   4                      b = num_stack[--num_top];
+ 333   4                      a = num_stack[--num_top];
+ 334   4                      op = op_stack[--op_top];
+ 335   4                      num_stack[num_top++] = apply_op_fixed(a, b, op);//取出两个数字和一个符号进行计算
+ 336   4                  }
+ 337   3                  if(op_top > 0) op_top--;    //取出左括号
+ 338   3                  i++;
+ 339   3                  continue;
+ 340   3              }
+ 341   2              
+ 342   2      
+ 343   2              if(c == '+' || c == '-' || c == '*' || c == '/') {      //检测到符号
+ 344   3                  if(c == '-' && (i == 0 || expr[i-1] == '(')) {      //两种情况开始的负数或加括号的负数
+ 345   4                      i++;
+ 346   4                      c=expr[i];
+ 347   4                      j=0;
+ 348   4                      while(((c >= '0' && c <= '9') || c == '.') && expr[i] != '\0' && j < 11) {
+ 349   5                          num_str[j++] = c;
+ 350   5                          i++;
+ 351   5                          c = expr[i];
+ 352   5                      }
+ 353   4                      num_str[j] = '\0';
+ 354   4                      val=parse_fixed(num_str, error);//计算数字
+ 355   4                      if(*error) return 0;
+ 356   4                      num_stack[num_top++] = -val;    //存放负数
+ 357   4                      continue;
+ 358   4                  }
+ 359   3                  
+ 360   3                  while(op_top > 0 && op_stack[op_top-1] != '(') {
+ 361   4                      top_op = op_stack[op_top-1];
+ 362   4                      top_pri = get_priority_fixed(top_op);   //栈顶符号的优先级
+ 363   4                      cur_pri = get_priority_fixed(c);                //检测到的符号优先级
+ 364   4                      
+C51 COMPILER V9.54   GONGNENG_SHOW                                                         05/09/2026 19:12:10 PAGE 7   
+
+ 365   4                      if(top_pri >= cur_pri) {                                //栈顶优先级高进行计算
+ 366   5                          if(num_top < 2) { *error = 1; return 0; }
+ 367   5                          b = num_stack[--num_top];
+ 368   5                          a = num_stack[--num_top];
+ 369   5                          op = op_stack[--op_top];
+ 370   5                          num_stack[num_top++] = apply_op_fixed(a, b, op);
+ 371   5                      } else {
+ 372   5                          break;
+ 373   5                      }
+ 374   4                  }
+ 375   3                  op_stack[op_top++] = c;
+ 376   3                  i++;
+ 377   3                  continue;
+ 378   3              }
+ 379   2              
+ 380   2              *error = 1;
+ 381   2              return 0;
+ 382   2          }
+ 383   1          
+ 384   1          while(op_top>0) {           //计算剩下的
+ 385   2              if(op_stack[op_top-1] == '(') { *error = 1; return 0; }
+ 386   2              if(num_top < 2) { *error = 1; return 0; }
+ 387   2              b = num_stack[--num_top];
+ 388   2              a = num_stack[--num_top];
+ 389   2              op = op_stack[--op_top];
+ 390   2              num_stack[num_top++] = apply_op_fixed(a, b, op);
+ 391   2          }
+ 392   1          
+ 393   1          if(num_top != 1) { *error = 1; return 0; }
+ 394   1          return num_stack[0];
+ 395   1      }
+ 396          
+ 397          void jisuan(const char* str) {
+ 398   1          xdata unsigned char error;
+ 399   1          xdata fixed_t result;
+ 400   1          xdata char result_str[16];
+ 401   1          
+ 402   1          error = 0;
+ 403   1      
+ 404   1          OLED_ShowString(0,3,"                     ");
+ 405   1          
+ 406   1          if(strlen(str)>30) {
+ 407   2              OLED_ShowString(0, 3, "Too long!       ");
+ 408   2              return;
+ 409   2          }
+ 410   1          result = calculate_fixed(str, &error);
+ 411   1          if(error) {
+ 412   2              OLED_ShowString(0, 3, "ERROR!          ");
+ 413   2          } else {
+ 414   2              fixed_to_str(result, result_str);
+ 415   2              OLED_ShowString(0, 3, "=");
+ 416   2              OLED_ShowString(12, 3,(unsigned char*)result_str);
+ 417   2          }
+ 418   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   3401    ----
+   CONSTANT SIZE    =     79    ----
+   XDATA SIZE       =     48     175
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      8      27
+C51 COMPILER V9.54   GONGNENG_SHOW                                                         05/09/2026 19:12:10 PAGE 8   
+
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

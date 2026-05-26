@@ -1,0 +1,56 @@
+C51 COMPILER V9.54   DATA_TREAT                                                            04/11/2026 22:43:19 PAGE 1   
+
+
+C51 COMPILER V9.54, COMPILATION OF MODULE DATA_TREAT
+OBJECT MODULE PLACED IN .\Objects\data_treat.obj
+COMPILER INVOKED BY: D:\keil5\C51\BIN\C51.EXE data_treat.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\
+                    -data_treat.lst) OBJECT(.\Objects\data_treat.obj)
+
+line level    source
+
+   1          #include "oled.h"
+   2          double kskbl;
+   3          void dataint(int num)
+   4          {
+   5   1              OLED_ShowString(20,2,"data");
+   6   1              if(num>=0)                      //ÏÔÊ¾¸ºÊý
+   7   1              {OLED_ShowNum(60,2,num,4,16);}
+   8   1              else
+   9   1              {
+  10   2                      OLED_ShowString(53,2,"-");
+  11   2                      OLED_ShowNum(60,2,-num,4,16);
+  12   2              }
+  13   1      }
+  14          
+  15          void datadec(float num)
+  16          {
+  17   1              OLED_ShowString(20,2,"data");
+  18   1              if(num>=0)
+  19   1              {
+  20   2                      OLED_ShowNum(60,2,(int)num,4,16);
+  21   2                      OLED_ShowChar(92,2,'.');
+  22   2                      OLED_ShowNum(96,2,(int)((num-(int)num)*10),1,16);
+  23   2              }
+  24   1              else
+  25   1              {
+  26   2                      OLED_ShowString(53,2,"-");
+  27   2                      kskbl=-num;
+  28   2                      OLED_ShowNum(60,2,(int)kskbl,4,16);
+  29   2                      OLED_ShowChar(92,2,'.');
+  30   2                      OLED_ShowNum(96,2,(int)((kskbl-(int)kskbl)*10),1,16);
+  31   2              }
+  32   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    317    ----
+   CONSTANT SIZE    =      7    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      4       6
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

@@ -1,0 +1,69 @@
+C51 COMPILER V9.54   STORAGE                                                               04/11/2026 22:43:19 PAGE 1   
+
+
+C51 COMPILER V9.54, COMPILATION OF MODULE STORAGE
+OBJECT MODULE PLACED IN .\Objects\storage.obj
+COMPILER INVOKED BY: D:\keil5\C51\BIN\C51.EXE storage.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\sto
+                    -rage.lst) OBJECT(.\Objects\storage.obj)
+
+line level    source
+
+   1          #include "AT24C02.h"
+   2          #include "menushow.h"
+   3          #include "delay.h"
+   4          typedef struct          //菜单项的结构体
+   5          {
+   6                  int number_int[4];
+   7                  float number_float[4];
+   8                  
+   9          }menu_ce;
+  10          
+  11          xdata menu_ce stu3[4]={
+  12                  {
+  13                          1,0,100,0, 
+  14                          0,0.1,0,3.2
+  15                  },
+  16                  {
+  17                          0,0,0,0,
+  18                          0,0,0,0
+  19                  },
+  20                  {
+  21                          0,0,0,0,
+  22                          0,0,0,0
+  23                  },
+  24                  {
+  25                          0,0,0,0,
+  26                          0,0,0,0
+  27                  }
+  28          };
+  29          int x,y;
+  30          menu_ce *st;
+  31          void storage_init(void)
+  32          {
+  33   1              st=stu3;
+  34   1              for(x=0;x<pagecount;x++)
+  35   1              {
+  36   2                      for(y=0;y<4;y++)
+  37   2                      {
+  38   3                              AT24C02_WriteInt(x*32+y*4,st[x].number_int[y]);
+  39   3                              AT24C02_WriteFloat(x*32+16+y*4,st[x].number_float[y]);
+  40   3                      }
+  41   2              }
+  42   1              
+  43   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    205    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =     96    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      7    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+C51 COMPILER V9.54   STORAGE                                                               04/11/2026 22:43:19 PAGE 2   
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

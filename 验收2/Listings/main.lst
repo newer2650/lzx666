@@ -1,0 +1,179 @@
+C51 COMPILER V9.54   MAIN                                                                  05/09/2026 19:06:20 PAGE 1   
+
+
+C51 COMPILER V9.54, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: D:\keil5\C51\BIN\C51.EXE main.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\main.l
+                    -st) OBJECT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include "STC89C5xRC.h"
+   2          #include "oled.h"
+   3          #include <stdio.h>
+   4          #include "time.h"
+   5          #include "jiegouti.h"
+   6          #include "anjian_control.h"
+   7          #include "menushow.h"
+   8          #include "gongneng_show.h"
+   9          
+  10          xdata unsigned char gongneng_flag;      //用来存储实现的第几个功能
+  11          xdata unsigned char gongneng;           //读取要实现第几个功能
+  12          xdata char str[30];                                     //用来存储计算器输入的东西
+  13          xdata unsigned char str_i;                      //
+  14          xdata unsigned char st;
+  15          
+  16          code char* mainmenu[] = {"calculator", "draw app"};
+  17          xdata Menu main_Menu = {
+  18              mainmenu,
+  19              2,
+  20              {NULL},
+  21              NULL,
+  22              0,
+  23              &main_Menu.current_real
+  24          };
+  25          
+  26          code char* function[] = {"quadratic function", "cubic function"};
+  27          xdata Menu select_function_Menu = {
+  28              function,
+  29              2,
+  30              {NULL},
+  31              NULL,
+  32              0,
+  33              &select_function_Menu.current_real
+  34          };
+  35          
+  36          Menu* now_menu = &main_Menu;
+  37          
+  38          xdata unsigned char last_str_hash;
+  39          xdata unsigned char last_str_i;
+  40          
+  41          unsigned char str_hash(unsigned char* s, unsigned char len) {
+  42   1          xdata unsigned char i;
+  43   1          xdata unsigned char h = 0;
+  44   1          for(i = 0; i < len && i < 30; i++) {
+  45   2              h += s[i];
+  46   2          }
+  47   1          return h + len;
+  48   1      }
+  49          
+  50          void main()
+  51          {
+  52   1          gongneng_flag = 0;
+  53   1          str_i = 0;
+  54   1          last_str_i = 0;
+C51 COMPILER V9.54   MAIN                                                                  05/09/2026 19:06:20 PAGE 2   
+
+  55   1          last_str_hash = 0;
+  56   1          str[0] = '\0';
+  57   1          
+  58   1          main_Menu.next[1] = &select_function_Menu;
+  59   1          select_function_Menu.back = &main_Menu;
+  60   1          
+  61   1          time_init();                //对于时钟进行初始化
+  62   1          OLED_Init();                //对于oled初始化
+  63   1          P3_init();                  //对于P3按键进行初始化
+  64   1          P1_init();                  //对于P1进行初始化
+  65   1      
+  66   1          OLED_Clear();               //先清屏
+  67   1          menushow(now_menu->items, now_menu->count, now_menu->current);              //先初始主菜单
+  68   1          OLED_ShowString(0, 0, "->");        //初始箭头
+  69   1          
+  70   1          while(1)
+  71   1          {
+  72   2              P3_control();                   //不断去检测P3的按键
+  73   2              gongneng = P3_doing(&now_menu, gongneng_flag);  //边改变菜单并检测是否进入功能
+  74   2                      
+  75   2              if(gongneng == calculator && gongneng_flag != calculator) {
+  76   3                  gongneng_flag=calculator;
+  77   3                  OLED_Clear();  
+  78   3                  OLED_ShowString(0, 0, "Input:");
+  79   3                  OLED_ShowString(0, 1, "                ");
+  80   3                  str_i = 0;
+  81   3                  str[0] = '\0';
+  82   3                  last_str_i = 0;
+  83   3                  last_str_hash = 0;
+  84   3              }
+  85   2              else if(gongneng == quadratic && gongneng_flag != quadratic) {
+  86   3                  gongneng_flag = quadratic;
+  87   3                  OLED_Clear();  
+  88   3                  OLED_ShowString(0, 0, "Quadratic Fun:");
+  89   3              }
+  90   2              else if(gongneng == cubic && gongneng_flag != cubic) {
+  91   3                  gongneng_flag = cubic;
+  92   3                  OLED_Clear();  
+  93   3                  OLED_ShowString(0, 0, "Cubic Fun:");
+  94   3              }
+  95   2              else if(gongneng == tuichu && gongneng_flag != 0) {
+  96   3                  gongneng_flag = 0;
+  97   3                  OLED_Clear(); 
+  98   3                  menushow(now_menu->items, now_menu->count, now_menu->current);
+  99   3                  OLED_ShowString(0, 0, "->");
+ 100   3                  str_i = 0;
+ 101   3                  str[0] = '\0';
+ 102   3              }
+ 103   2      
+ 104   2              if(gongneng_flag == calculator)
+ 105   2              {
+ 106   3                  st=calculator_show();
+ 107   3                  if(st != 0)
+ 108   3                  {
+ 109   4                      if(st == 'c')
+ 110   4                      {
+ 111   5                          if(str_i > 0)
+ 112   5                          {
+ 113   6                              OLED_ShowString(0, 3, "            ");
+ 114   6                              jisuan(str);
+ 115   6                          }
+ 116   5                      }
+C51 COMPILER V9.54   MAIN                                                                  05/09/2026 19:06:20 PAGE 3   
+
+ 117   4                      else if(st == 'd' && str_i > 0)
+ 118   4                      {
+ 119   5                          str_i--;
+ 120   5                          str[str_i] = '\0';
+ 121   5                          OLED_ShowString(0, 1, "                     ");
+ 122   5                                              OLED_ShowString(0, 2, "                     ");
+ 123   5                          OLED_ShowString(0, 1, (unsigned char*)str);
+ 124   5                      }
+ 125   4                      else if(st == '<' || st == '>')
+ 126   4                      {
+ 127   5                          str_i = 0;
+ 128   5                          str[0] = '\0';
+ 129   5                          OLED_ShowString(0, 1, "                     ");
+ 130   5                                              OLED_ShowString(0, 2, "                     ");
+ 131   5                          OLED_ShowString(0, 3, "            ");
+ 132   5                      }
+ 133   4                      else if(str_i < 29) 
+ 134   4                      {
+ 135   5                          str[str_i] = st;
+ 136   5                          str_i++;
+ 137   5                          str[str_i] = '\0';
+ 138   5        
+ 139   5                          OLED_ShowString(0, 1, "                     ");
+ 140   5                                              OLED_ShowString(0, 2, "                     ");
+ 141   5                          OLED_ShowString(0, 1, (unsigned char*)str);
+ 142   5                      }
+ 143   4                  }
+ 144   3              }
+ 145   2                      else if(gongneng_flag==quadratic)
+ 146   2                      {
+ 147   3                              
+ 148   3                      }
+ 149   2                      
+ 150   2          }
+ 151   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    717    ----
+   CONSTANT SIZE    =    154    ----
+   XDATA SIZE       =     94       2
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      3       3
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

@@ -21,7 +21,7 @@ unsigned char i;				//循环
 unsigned char cd;				//队列长度
 unsigned char cd_flag;			//name和数值分开标志
 unsigned int k;				//数值存放
-
+unsigned int fangbo;
 char putchar(char c)
 {
 	SBUF=c;
@@ -32,7 +32,6 @@ char putchar(char c)
 
 void main()
 {
-	unsigned int adj,ntc,rg,fangbo;
 	strcpy(name[0],"value");
 	name_z[0]=100;
 	strcpy(name[1],"zhouqi");
@@ -44,10 +43,9 @@ void main()
 	Timer0Init();
 	while(1)
 	{
-		adj=XPT2046_readAD(XPT2046_XP_8);
-		ntc=XPT2046_readAD(XPT2046_YP_8);
-		rg=XPT2046_readAD(XPT2046_VBAT_8);
-		fangbo=XPT2046_readAD(XPT2046_AUX_8);
+//		adj=XPT2046_readAD(XPT2046_XP_8);
+//		ntc=XPT2046_readAD(XPT2046_YP_8);
+//		rg=XPT2046_readAD(XPT2046_VBAT_8);
 		if(rx_flag)
 		{
 			rx_flag=0;
@@ -71,8 +69,7 @@ void main()
 				}
 			}
 		}
-		printf("%u,%u,%u,%u,%u,%u,%u\n",adj,ntc,rg,fangbo,name_z[0],name_z[1],name_z[2]);
-		Delay(10);
+//		Delay(10);
 	}
 }
 
@@ -99,12 +96,14 @@ void Timer0_Isr() interrupt 1
 {
 	static unsigned int a=0;
 	a++;
-	TL0 = 0xCD;
-	TH0 = 0xD4;
+	TL0 = 0x66;
+	TH0 = 0xFC;
 	if(name_z[1]>a)
 	{
 		if(name_z[1]*name_z[2]/100.0>a){OUTPUT=1;}
 		else{OUTPUT=0;}
 	}
 	else{a=0;}
+	fangbo=XPT2046_readAD(XPT2046_AUX_8);
+	printf("%u\n",fangbo);
 }

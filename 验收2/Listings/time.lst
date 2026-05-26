@@ -1,0 +1,44 @@
+C51 COMPILER V9.54   TIME                                                                  05/06/2026 15:17:29 PAGE 1   
+
+
+C51 COMPILER V9.54, COMPILATION OF MODULE TIME
+OBJECT MODULE PLACED IN .\Objects\time.obj
+COMPILER INVOKED BY: D:\keil5\C51\BIN\C51.EXE time.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\time.l
+                    -st) OBJECT(.\Objects\time.obj)
+
+line level    source
+
+   1          #include "STC89C5xRC.h"
+   2          #include "time.h"
+   3          unsigned long sys_ms=0;
+   4          
+   5          //初始化时钟
+   6          void time_init(){
+   7   1              TMOD=TMOD|0x01;
+   8   1              TH0=0xFC;
+   9   1              TL0=0x67;
+  10   1              ET0=1;
+  11   1              EA=1;
+  12   1              TR0=1;
+  13   1      }
+  14          //中断函数,sys_ms来记录时间
+  15          void Timer0_ISR(void) interrupt 1
+  16          {
+  17   1              TH0=0xFC;
+  18   1              TL0=0x67;
+  19   1              sys_ms++;
+  20   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =     52    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      4    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)
